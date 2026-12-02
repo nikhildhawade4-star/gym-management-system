@@ -1,0 +1,373 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>GymPro - Gym Management</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#f3f5f9;--nav:#111c30;--blue:#2563eb;--orange:#f97316;--text:#172033;--muted:#718096;--white:#fff;--border:#e5e9f0}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--text)}
+button,input,select{font:inherit}
+button{cursor:pointer;border:0;border-radius:9px;padding:11px 16px;font-weight:600}
+.primary{background:var(--blue);color:white}
+.orange{background:var(--orange);color:white}
+.secondary{background:#eaf0fb;color:#234477}
+.danger{background:#fee2e2;color:#b91c1c}
+.muted{color:var(--muted)}
+.small{font-size:12px}
+.hidden{display:none!important}
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(135deg,#101827,#1e3a5f)}
+.login-card{background:white;width:100%;max-width:410px;padding:30px;border-radius:18px;box-shadow:0 20px 60px #0004}
+.logo{font-size:25px;font-weight:900;color:#15243b}
+.logo span{color:var(--orange)}
+.login-card input{width:100%;margin:8px 0 15px;padding:13px;border:1px solid var(--border);border-radius:9px}
+.login-card button{width:100%;margin-top:8px}
+#app{min-height:100vh}
+.sidebar{position:fixed;left:0;top:0;bottom:0;width:245px;background:var(--nav);color:white;padding:24px 15px;z-index:5}
+.brand{font-size:23px;font-weight:900;padding:8px 12px 28px}
+.brand span{color:#fb923c}
+.navbtn{display:block;width:100%;text-align:left;background:transparent;color:#cbd5e1;margin:4px 0;padding:13px;border-radius:9px}
+.navbtn.active,.navbtn:hover{background:#263b5c;color:white}
+.side-bottom{position:absolute;bottom:20px;left:15px;right:15px}
+.main{margin-left:245px;padding:25px;max-width:1600px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:25px;flex-wrap:wrap}
+.topbar h1{margin:0;font-size:25px}
+.top-actions{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+select,input{border:1px solid var(--border);background:white;border-radius:9px;padding:11px;color:var(--text)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:22px}
+.stat,.panel{background:white;border:1px solid var(--border);border-radius:14px;padding:19px}
+.stat .number{font-size:28px;font-weight:800;margin-top:10px}
+.stat .label{color:var(--muted);font-size:13px}
+.panel{margin-bottom:20px}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:15px}
+.panel h3{margin:0}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:15px}
+.toolbar input{flex:1;min-width:160px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th,td{padding:13px 11px;text-align:left;border-bottom:1px solid var(--border);font-size:13px}
+th{color:var(--muted);font-weight:600;background:#fafbfc}
+.status{display:inline-block;padding:5px 9px;border-radius:20px;font-size:11px;font-weight:700}
+.active{background:#dcfce7;color:#15803d}
+.expired{background:#fee2e2;color:#b91c1c}
+.trial{background:#fef3c7;color:#92400e}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-grid label{font-size:12px;color:var(--muted);display:block;margin-bottom:5px}
+.form-grid input,.form-grid select{width:100%}
+.form-grid .full{grid-column:1/-1}
+.form-actions{display:flex;gap:9px;margin-top:16px;flex-wrap:wrap}
+#message{position:fixed;bottom:20px;right:20px;background:#172033;color:white;padding:13px 18px;border-radius:10px;z-index:20;display:none;max-width:90%}
+.empty{text-align:center;padding:35px;color:var(--muted)}
+@media(max-width:900px){.sidebar{width:68px;padding:15px 8px}.brand{font-size:0;padding:12px 7px 25px}.brand:after{content:"G";font-size:23px}.navbtn{font-size:0;text-align:center;padding:13px 4px}.navbtn:before{content:attr(data-icon);font-size:19px}.side-bottom{left:7px;right:7px}.side-bottom button{font-size:0;width:100%}.side-bottom button:after{content:"↪";font-size:18px}.main{margin-left:68px;padding:17px}}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{padding:13px}.stat .number{font-size:23px}.main{padding:13px}.topbar h1{font-size:21px}.grid2{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.form-grid .full{grid-column:auto}}
+</style>
+</head>
+<body>
+
+<section id="login">
+<div class="login-card">
+<div class="logo">GYM<span>PRO</span></div>
+<p class="muted">Professional Gym Management System</p>
+<form id="loginForm">
+<label>Email address</label>
+<input id="email" type="email" required placeholder="Enter your email">
+<label>Password</label>
+<input id="password" type="password" required placeholder="Enter password">
+<button class="primary" id="loginBtn" type="submit">Sign In</button>
+</form>
+<p class="small muted">Secure access for gym owners and administrators.</p>
+</div>
+</section>
+
+<section id="app" class="hidden">
+<aside class="sidebar">
+<div class="brand">GYM<span>PRO</span></div>
+<button class="navbtn active" data-page="dashboard" data-icon="▦">Dashboard</button>
+<button class="navbtn" data-page="members" data-icon="♟">Members</button>
+<button class="navbtn" data-page="plans" data-icon="▤">Membership Plans</button>
+<button class="navbtn" data-page="payments" data-icon="₹">Payments</button>
+<button class="navbtn" data-page="attendance" data-icon="✓">Attendance</button>
+<button class="navbtn admin-only hidden" data-page="gyms" data-icon="▣">Manage Gyms</button>
+<div class="side-bottom"><button class="danger" id="logoutBtn">Logout</button></div>
+</aside>
+
+<main class="main">
+<div class="topbar">
+<div><h1 id="pageTitle">Dashboard</h1><div class="muted small" id="gymLabel">Loading gym...</div></div>
+<div class="top-actions">
+<select id="gymSelector" class="hidden"></select>
+<span id="roleLabel" class="small muted"></span>
+</div>
+</div>
+<div id="content"></div>
+</main>
+</section>
+<div id="message"></div>
+
+<script>
+const SUPABASE_URL="https://ltiykqgcoxnjnvsnjpwr.supabase.co";
+const SUPABASE_KEY="sb_publishable_rZUUAuCCbp970gk9lyIxZw_6KVDYl6C";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let user=null, isAdmin=false, gymId=null, gymName="", currentPage="dashboard";
+let gyms=[], members=[], plans=[], payments=[], attendance=[];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=()=>new Date().toLocaleDateString("en-CA");
+const money=n=>"₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+function notify(msg){$("message").textContent=msg;$("message").style.display="block";setTimeout(()=>$("message").style.display="none",3500)}
+function showLogin(){$("login").classList.remove("hidden");$("app").classList.add("hidden")}
+function showApp(){$("login").classList.add("hidden");$("app").classList.remove("hidden")}
+function statusOf(m){return m.membership_end && m.membership_end<today()?"expired":"active"}
+
+$("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ $("loginBtn").disabled=true;$("loginBtn").textContent="Signing in...";
+ const {data,error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
+ $("loginBtn").disabled=false;$("loginBtn").textContent="Sign In";
+ if(error){notify(error.message);return}
+ user=data.user;
+ await initialize();
+});
+
+$("logoutBtn").onclick=async()=>{await db.auth.signOut();user=null;showLogin()};
+db.auth.onAuthStateChange((event,session)=>{
+ if(event==="SIGNED_OUT"){showLogin()}
+});
+
+async function initialize(){
+ const {data:admin}=await db.from("platform_admins").select("user_id").eq("user_id",user.id).maybeSingle();
+ isAdmin=!!admin;
+ $("roleLabel").textContent=isAdmin?"SUPER ADMIN":"GYM OWNER";
+ document.querySelectorAll(".admin-only").forEach(x=>x.classList.toggle("hidden",!isAdmin));
+ if(isAdmin){
+  const r=await db.from("gyms").select("*").order("created_at",{ascending:false});
+  if(r.error){notify(r.error.message);return}
+  gyms=r.data||[];
+  if(!gyms.length){showApp();render();return}
+  $("gymSelector").innerHTML=gyms.map(g=>`<option value="${g.id}">${esc(g.gym_name)}</option>`).join("");
+  $("gymSelector").classList.remove("hidden");
+  gymId=gyms[0].id;gymName=gyms[0].gym_name;
+  $("gymSelector").value=gymId;
+  $("gymSelector").onchange=async()=>{gymId=$("gymSelector").value;gymName=gyms.find(g=>g.id===gymId)?.gym_name||"";await loadData();render()};
+ }else{
+  const r=await db.from("gym_users").select("gym_id,role,gyms(gym_name)").eq("user_id",user.id).limit(1).maybeSingle();
+  if(r.error||!r.data){notify("No gym assigned to this account. Contact your administrator.");await db.auth.signOut();return}
+  gymId=r.data.gym_id;gymName=r.data.gyms?.gym_name||"Your Gym";
+  $("gymSelector").classList.add("hidden");
+ }
+ showApp();
+ await loadData();
+ render();
+}
+
+async function loadData(){
+ if(!gymId)return;
+ $("gymLabel").textContent=gymName+" · "+(isAdmin?"Admin view":"Owner account");
+ const [m,p,py,a]=await Promise.all([
+  db.from("members").select("*").eq("gym_id",gymId).order("created_at",{ascending:false}),
+  db.from("membership_plans").select("*").eq("gym_id",gymId).order("created_at",{ascending:false}),
+  db.from("payments").select("*").eq("gym_id",gymId).order("payment_date",{ascending:false}),
+  db.from("attendance").select("*").eq("gym_id",gymId).eq("attendance_date",today()).order("check_in",{ascending:false})
+ ]);
+ for(const r of [m,p,py,a])if(r.error){notify(r.error.message);return}
+ members=m.data||[];plans=p.data||[];payments=py.data||[];attendance=a.data||[];
+}
+
+function setPage(page){
+ currentPage=page;
+ document.querySelectorAll(".navbtn").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+ render();
+}
+document.querySelectorAll(".navbtn").forEach(b=>b.onclick=()=>setPage(b.dataset.page));
+
+function stat(label,value,sub=""){
+ return `<div class="stat"><div class="label">${label}</div><div class="number">${value}</div><div class="small muted">${sub}</div></div>`;
+}
+function panel(title,body,action=""){
+ return `<section class="panel"><div class="panel-head"><h3>${title}</h3>${action}</div>${body}</section>`;
+}
+function memberOptions(){
+ return members.map(m=>`<option value="${m.id}">${esc(m.full_name)} (${esc(m.phone||"")})</option>`).join("");
+}
+function render(){
+ $("pageTitle").textContent=({dashboard:"Dashboard",members:"Members",plans:"Membership Plans",payments:"Payments",attendance:"Attendance",gyms:"Manage Gyms"})[currentPage]||"Dashboard";
+ if(currentPage==="dashboard")renderDashboard();
+ if(currentPage==="members")renderMembers();
+ if(currentPage==="plans")renderPlans();
+ if(currentPage==="payments")renderPayments();
+ if(currentPage==="attendance")renderAttendance();
+ if(currentPage==="gyms")renderGyms();
+}
+function renderDashboard(){
+ const active=members.filter(m=>statusOf(m)==="active").length;
+ const expired=members.length-active;
+ const month=new Date().toISOString().slice(0,7);
+ const revenue=payments.filter(p=>p.payment_status==="paid"&&p.payment_date?.slice(0,7)===month).reduce((s,p)=>s+Number(p.amount),0);
+ const recent=members.slice(0,6);
+ $("content").innerHTML=`
+ <div class="stats">
+ ${stat("Total Members",members.length,"All registered members")}
+ ${stat("Active Members",active,"Current memberships")}
+ ${stat("Expired Members",expired,"Memberships expired")}
+ ${stat("Monthly Revenue",money(revenue),"Recorded paid payments")}
+ </div>
+ <div class="grid2">
+ ${panel("Recent Members",recent.length?`<div class="table-wrap"><table><thead><tr><th>Name</th><th>Phone</th><th>Expiry</th></tr></thead><tbody>${recent.map(m=>`<tr><td>${esc(m.full_name)}</td><td>${esc(m.phone)}</td><td>${esc(m.membership_end||"—")}</td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">No members added yet</div>`)}
+ ${panel("Today's Attendance",`<div class="number" style="font-size:32px;font-weight:800">${attendance.length}</div><p class="muted small">Members checked in today</p><button class="secondary" onclick="setPage('attendance')">Open attendance</button>`)}
+ </div>
+ ${panel("Quick Actions",`<div class="toolbar"><button class="primary" onclick="setPage('members')">+ Add Member</button><button class="secondary" onclick="setPage('payments')">Record Payment</button><button class="secondary" onclick="setPage('plans')">Manage Plans</button></div>`)}
+ `;
+}
+function renderMembers(){
+ $("content").innerHTML=panel("Member Directory",`
+ <div class="toolbar"><input id="memberSearch" placeholder="Search name or phone..." oninput="filterMembers()"><button class="primary" onclick="memberForm()">+ Add Member</button></div>
+ <div class="table-wrap"><table><thead><tr><th>Member</th><th>Phone</th><th>Plan</th><th>Start</th><th>Expiry</th><th>Status</th><th>Action</th></tr></thead><tbody id="memberRows"></tbody></table></div>
+ `);
+ filterMembers();
+}
+function filterMembers(){
+ const q=($("memberSearch")?.value||"").toLowerCase();
+ const rows=members.filter(m=>(m.full_name+" "+(m.phone||"")).toLowerCase().includes(q));
+ $("memberRows").innerHTML=rows.length?rows.map(m=>{
+ const st=statusOf(m);
+ return `<tr><td><b>${esc(m.full_name)}</b><div class="small muted">${esc(m.member_code||"")}</div></td><td>${esc(m.phone||"—")}</td><td>${esc(plans.find(p=>p.id===m.plan_id)?.plan_name||"—")}</td><td>${esc(m.membership_start||"—")}</td><td>${esc(m.membership_end||"—")}</td><td><span class="status ${st}">${st}</span></td><td><button class="secondary" onclick="editMember('${m.id}')">Edit</button> <button class="danger" onclick="deleteMember('${m.id}')">Delete</button></td></tr>`
+ }).join(""):`<tr><td colspan="7" class="empty">No members found</td></tr>`;
+}
+function memberForm(existing=null){
+ const m=existing||{};
+ const content=`<section class="panel"><h3>${existing?"Edit Member":"Register New Member"}</h3>
+ <form id="memberForm" class="form-grid">
+ <div><label>Full Name *</label><input name="full_name" required value="${esc(m.full_name||"")}" placeholder="Member name"></div>
+ <div><label>Mobile Number</label><input name="phone" value="${esc(m.phone||"")}" placeholder="Mobile number"></div>
+ <div><label>Email</label><input name="email" type="email" value="${esc(m.email||"")}"></div>
+ <div><label>Gender</label><select name="gender"><option value="">Select</option>${["Male","Female","Other"].map(x=>`<option ${m.gender===x?"selected":""}>${x}</option>`).join("")}</select></div>
+ <div><label>Joining Date</label><input name="joining_date" type="date" value="${esc(m.joining_date||today())}"></div>
+ <div><label>Membership Plan</label><select name="plan_id"><option value="">Select plan</option>${plans.map(p=>`<option value="${p.id}" ${m.plan_id===p.id?"selected":""}>${esc(p.plan_name)} - ${money(p.price)}</option>`).join("")}</select></div>
+ <div><label>Membership Start</label><input name="membership_start" type="date" value="${esc(m.membership_start||today())}"></div>
+ <div><label>Membership Expiry</label><input name="membership_end" type="date" value="${esc(m.membership_end||"")}"></div>
+ <div class="full"><label>Address</label><input name="address" value="${esc(m.address||"")}"></div>
+ <div class="full"><label>Notes</label><input name="notes" value="${esc(m.notes||"")}"></div>
+ <div class="full form-actions"><button class="primary" type="submit">${existing?"Save Changes":"Register Member"}</button><button type="button" class="secondary" onclick="render()">Cancel</button></div>
+ </form></section>`;
+ $("content").innerHTML=content;
+ $("memberForm").onsubmit=async e=>{
+  e.preventDefault();const f=new FormData(e.target),data=Object.fromEntries(f.entries());
+  data.gym_id=gymId;data.member_code=m.member_code||("GM"+Date.now().toString().slice(-8));
+  if(!data.plan_id)data.plan_id=null;
+  if(!data.membership_start)data.membership_start=null;
+  if(!data.membership_end)data.membership_end=null;
+  const result=existing?await db.from("members").update(data).eq("id",m.id).eq("gym_id",gymId):await db.from("members").insert(data);
+  if(result.error){notify(result.error.message);return}
+  notify("Member saved successfully");await loadData();render();
+ };
+}
+function editMember(id){const m=members.find(x=>x.id===id);if(m)memberForm(m)}
+async function deleteMember(id){
+ if(!confirm("Delete this member and their linked payment and attendance records?"))return;
+ const {error}=await db.from("members").delete().eq("id",id).eq("gym_id",gymId);
+ if(error){notify(error.message);return}notify("Member deleted");await loadData();render();
+}
+function renderPlans(){
+ $("content").innerHTML=panel("Membership Plans",`
+ <div class="toolbar"><button class="primary" onclick="planForm()">+ Create Plan</button></div>
+ <div class="table-wrap"><table><thead><tr><th>Plan</th><th>Duration</th><th>Price</th><th>Description</th><th>Action</th></tr></thead><tbody>
+ ${plans.length?plans.map(p=>`<tr><td><b>${esc(p.plan_name)}</b></td><td>${p.duration_days} days</td><td>${money(p.price)}</td><td>${esc(p.description||"—")}</td><td><button class="danger" onclick="deletePlan('${p.id}')">Delete</button></td></tr>`).join(""):`<tr><td colspan="5" class="empty">No plans created</td></tr>`}
+ </tbody></table></div>`);
+}
+function planForm(){
+ $("content").innerHTML=panel("Create Membership Plan",`
+ <form id="planForm" class="form-grid">
+ <div><label>Plan Name *</label><input name="plan_name" required placeholder="Monthly / Quarterly"></div>
+ <div><label>Duration (days) *</label><input name="duration_days" type="number" min="1" required placeholder="30"></div>
+ <div><label>Price (₹) *</label><input name="price" type="number" min="0" step=".01" required placeholder="1000"></div>
+ <div><label>Description</label><input name="description" placeholder="Plan details"></div>
+ <div class="full form-actions"><button class="primary">Save Plan</button><button type="button" class="secondary" onclick="render()">Cancel</button></div>
+ </form>`);
+ $("planForm").onsubmit=async e=>{
+ e.preventDefault();const d=Object.fromEntries(new FormData(e.target).entries());d.gym_id=gymId;d.duration_days=Number(d.duration_days);d.price=Number(d.price);
+ const {error}=await db.from("membership_plans").insert(d);
+ if(error){notify(error.message);return}notify("Plan created");await loadData();render();
+ };
+}
+async function deletePlan(id){
+ if(!confirm("Delete this plan? Members already assigned to it will remain."))return;
+ const {error}=await db.from("membership_plans").delete().eq("id",id).eq("gym_id",gymId);
+ if(error){notify(error.message);return}await loadData();render();notify("Plan deleted");
+}
+function renderPayments(){
+ $("content").innerHTML=panel("Payment Records",`
+ <div class="toolbar"><button class="primary" onclick="paymentForm()">+ Record Payment</button></div>
+ <div class="table-wrap"><table><thead><tr><th>Date</th><th>Member</th><th>Amount</th><th>Method</th><th>Status</th></tr></thead><tbody>
+ ${payments.length?payments.map(p=>`<tr><td>${esc(p.payment_date?.slice(0,10)||"")}</td><td>${esc(members.find(m=>m.id===p.member_id)?.full_name||"Member")}</td><td>${money(p.amount)}</td><td>${esc(p.payment_method)}</td><td><span class="status ${p.payment_status==="paid"?"active":"trial"}">${esc(p.payment_status)}</span></td></tr>`).join(""):`<tr><td colspan="5" class="empty">No payment records</td></tr>`}
+ </tbody></table></div>`);
+}
+function paymentForm(){
+ if(!members.length){notify("Add a member first");return}
+ $("content").innerHTML=panel("Record Payment",`
+ <form id="paymentForm" class="form-grid">
+ <div class="full"><label>Member *</label><select name="member_id" required>${memberOptions()}</select></div>
+ <div><label>Amount (₹) *</label><input name="amount" type="number" min=".01" step=".01" required></div>
+ <div><label>Payment Method</label><select name="payment_method"><option value="cash">Cash</option><option value="upi">UPI</option><option value="card">Card</option><option value="bank">Bank Transfer</option><option value="other">Other</option></select></div>
+ <div><label>Status</label><select name="payment_status"><option value="paid">Paid</option><option value="pending">Pending</option><option value="partial">Partial</option></select></div>
+ <div><label>Receipt Number</label><input name="receipt_number" placeholder="Optional"></div>
+ <div class="full"><label>Notes</label><input name="notes"></div>
+ <div class="full form-actions"><button class="primary">Save Payment</button><button type="button" class="secondary" onclick="render()">Cancel</button></div>
+ </form>`);
+ $("paymentForm").onsubmit=async e=>{
+ e.preventDefault();const d=Object.fromEntries(new FormData(e.target).entries());d.gym_id=gymId;d.amount=Number(d.amount);
+ const {error}=await db.from("payments").insert(d);
+ if(error){notify(error.message);return}notify("Payment recorded");await loadData();render();
+ };
+}
+function renderAttendance(){
+ $("content").innerHTML=panel("Today's Attendance",`
+ <div class="toolbar"><select id="attendanceMember"><option value="">Select member</option>${memberOptions()}</select><button class="primary" onclick="checkIn()">Check In</button></div>
+ <div class="table-wrap"><table><thead><tr><th>Member</th><th>Check-in Time</th><th>Date</th></tr></thead><tbody>
+ ${attendance.length?attendance.map(a=>`<tr><td>${esc(members.find(m=>m.id===a.member_id)?.full_name||"Member")}</td><td>${esc(a.check_in||"")}</td><td>${esc(a.attendance_date)}</td></tr>`).join(""):`<tr><td colspan="3" class="empty">No attendance recorded today</td></tr>`}
+ </tbody></table></div>`);
+}
+async function checkIn(){
+ const id=$("attendanceMember").value;if(!id){notify("Select a member");return}
+ const {error}=await db.from("attendance").upsert({gym_id:gymId,member_id:id,attendance_date:today()},{onConflict:"gym_id,member_id,attendance_date",ignoreDuplicates:true});
+ if(error){notify(error.message);return}notify("Attendance recorded");await loadData();render();
+}
+function renderGyms(){
+ $("content").innerHTML=panel("Registered Gyms",`
+ <div class="toolbar"><button class="primary" onclick="gymForm()">+ Add Gym</button></div>
+ <div class="table-wrap"><table><thead><tr><th>Gym Name</th><th>Owner</th><th>Phone</th><th>Subscription</th><th>End Date</th></tr></thead><tbody>
+ ${gyms.length?gyms.map(g=>`<tr><td><b>${esc(g.gym_name)}</b></td><td>${esc(g.owner_name||"—")}</td><td>${esc(g.phone||"—")}</td><td><span class="status trial">${esc(g.subscription_status)}</span></td><td>${esc(g.subscription_end||"—")}</td></tr>`).join(""):`<tr><td colspan="5" class="empty">No gyms registered</td></tr>`}
+ </tbody></table></div>`);
+}
+function gymForm(){
+ $("content").innerHTML=panel("Register New Gym",`
+ <form id="gymForm" class="form-grid">
+ <div><label>Gym Name *</label><input name="gym_name" required></div>
+ <div><label>Owner Name</label><input name="owner_name"></div>
+ <div><label>Phone</label><input name="phone"></div>
+ <div><label>Email</label><input name="email" type="email"></div>
+ <div class="full"><label>Address</label><input name="address"></div>
+ <div class="full form-actions"><button class="primary">Create Gym</button><button type="button" class="secondary" onclick="render()">Cancel</button></div>
+ </form>
+ <p class="small muted">After creating the gym, create its owner login in Supabase Authentication and assign the user using the secure admin SQL workflow.</p>`);
+ $("gymForm").onsubmit=async e=>{
+ e.preventDefault();const d=Object.fromEntries(new FormData(e.target).entries());d.subscription_status="trial";
+ const {data,error}=await db.from("gyms").insert(d).select().single();
+ if(error){notify(error.message);return}
+ notify("Gym created. Now create and assign its owner login.");const r=await db.from("gyms").select("*").order("created_at",{ascending:false});gyms=r.data||[];render();
+ };
+}
+
+(async()=>{
+ const {data:{session}}=await db.auth.getSession();
+ if(session){user=session.user;await initialize()}
+})();
+</script>
+</body>
+</html>
